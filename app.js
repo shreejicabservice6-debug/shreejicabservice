@@ -96,6 +96,13 @@
 
   const revealEls = document.querySelectorAll('.reveal-up, .reveal-left, .reveal-right, .reveal-scale');
   if ('IntersectionObserver' in window && !reduceMotion) {
+    // Ensure above-the-fold hero / initial elements show immediately on mobile
+    revealEls.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight && rect.bottom > 0) {
+        el.classList.add('in-view');
+      }
+    });
     const revealObs = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -105,9 +112,11 @@
           }
         });
       },
-      { threshold: 0.14, rootMargin: '0px 0px -40px 0px' }
+      { threshold: 0.01, rootMargin: '0px 0px -10px 0px' }
     );
-    revealEls.forEach((el) => revealObs.observe(el));
+    revealEls.forEach((el) => {
+      if (!el.classList.contains('in-view')) revealObs.observe(el);
+    });
   } else {
     revealEls.forEach((el) => el.classList.add('in-view'));
   }
