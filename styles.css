@@ -2744,6 +2744,124 @@ button, input, select, textarea {
   font-size: 1rem;
 }
 
+/* Clean Distance-Slider Fare Calculator */
+.calc-slider-group {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.calc-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.calc-slider-head label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--navy);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.calc-km-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: var(--cream);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 0.2rem 0.5rem;
+  flex-shrink: 0;
+}
+
+.calc-km-inline input {
+  width: 58px;
+  border: 0;
+  background: transparent;
+  padding: 0.15rem 0.1rem;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: var(--navy);
+  text-align: center;
+  min-width: 0;
+}
+
+.calc-km-inline input:focus {
+  outline: none;
+}
+
+.calc-km-inline span {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.calc-range-track {
+  background: var(--cream);
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  padding: 0.45rem 0.6rem;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.calc-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold) var(--range-pct, 0%), #e2dac4 var(--range-pct, 0%));
+  outline: none;
+  cursor: pointer;
+  margin: 0;
+}
+
+.calc-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--navy);
+  border: 3px solid var(--gold);
+  box-shadow: 0 3px 10px rgba(11, 18, 64, 0.28);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.calc-range::-webkit-slider-thumb:hover,
+.calc-range::-webkit-slider-thumb:active {
+  transform: scale(1.12);
+}
+
+.calc-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--navy);
+  border: 3px solid var(--gold);
+  box-shadow: 0 3px 10px rgba(11, 18, 64, 0.28);
+  cursor: pointer;
+}
+
+.calc-scale-marks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+  padding-inline: 0.25rem;
+}
+
 .route-rate-line {
   font-size: 0.8rem;
   font-weight: 700;

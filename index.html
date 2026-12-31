@@ -199,61 +199,72 @@
           </div>
         </div>
 
-        <!-- Quick Cab Booking Widget -->
+        <!-- Quick Fare Calculator Widget -->
         <div class="hero-book-card reveal-right" id="quick-book">
           <div class="book-card-head">
-            <h3>Quick Cab Booking</h3>
-            <span class="route-cat">Instant Reply</span>
+            <h3>Instant Fare Calculator</h3>
+            <span class="route-cat">All Included</span>
           </div>
-          <div class="trip-tabs" role="tablist" aria-label="Service Type" style="grid-template-columns:repeat(2,1fr);">
-            <button type="button" class="trip-tab active" data-trip="One-Way Taxi">One-Way</button>
-            <button type="button" class="trip-tab" data-trip="Round Trip">Round Trip</button>
-            <button type="button" class="trip-tab" data-trip="Sightseeing">Sightseeing</button>
-            <button type="button" class="trip-tab" data-trip="Airport Taxi">Airport Taxi</button>
-          </div>
-          <form id="heroBookingForm" class="form-grid">
-            <input type="hidden" id="heroTripType" name="tripType" value="One-Way Taxi">
+          <form id="heroBookingForm" class="form-grid" data-fare-form>
             <div class="form-row-2">
               <div class="field">
-                <label for="hPickup">Pickup Station (4 Hubs)</label>
-                <select id="hPickup" name="pickup" required>
-                  <option value="Upleta">Upleta</option>
-                  <option value="Rajkot">Rajkot</option>
-                  <option value="Morbi">Morbi</option>
-                  <option value="Ahmedabad">Ahmedabad</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="hDrop">Drop City (All India)</label>
-                <input id="hDrop" name="drop" type="text" list="indiaCitiesList" placeholder="Any city (e.g. Rajkot, Somnath)" required>
-              </div>
-            </div>
-            <div class="form-row-2">
-              <div class="field">
-                <label for="hKm">One-Way Distance (KM)</label>
-                <input id="hKm" name="estKm" type="number" min="1" placeholder="Auto or enter KM">
-              </div>
-              <div class="field">
-                <label for="hDate">Travel Date</label>
-                <input id="hDate" name="date" type="date" required>
-              </div>
-            </div>
-            <div class="form-row-2">
-              <div class="field">
-                <label for="hCar">Cab Type</label>
+                <label for="hCar">Select Vehicle</label>
                 <select id="hCar" name="car">
-                  <option value="Swift / Sedan (One-Way ₹20/km | Round ₹12/km)">Swift / Sedan (OW ₹20/km | RT ₹12/km)</option>
-                  <option value="Aura (One-Way ₹21/km | Round ₹13/km)">Aura (OW ₹21/km | RT ₹13/km)</option>
-                  <option value="Ertiga (One-Way ₹25/km | Round ₹15/km)">Ertiga (OW ₹25/km | RT ₹15/km)</option>
-                  <option value="Innova Crysta (Round Trip Only ₹22/km)">Innova Crysta (RT Only ₹22/km)</option>
-                  <option value="Fortuner (Round Trip ₹35/km)">Fortuner (RT ₹35/km)</option>
-                  <option value="Tempo Traveller (Round Trip ₹35/km)">Tempo Traveller (RT ₹35/km)</option>
-                  <option value="Urbania (₹40–₹50/km Festival Rate)">Urbania (₹40–₹50/km Festival Rate)</option>
+                  <option value="Swift / Sedan">Swift / Sedan</option>
+                  <option value="Aura">Aura</option>
+                  <option value="Ertiga">Ertiga</option>
+                  <option value="Innova Crysta">Innova Crysta</option>
+                  <option value="Fortuner">Fortuner</option>
+                  <option value="Tempo Traveller">Tempo Traveller</option>
+                  <option value="Force Urbania">Force Urbania</option>
                 </select>
               </div>
               <div class="field">
-                <label for="hPhone">Your Mobile Number</label>
-                <input id="hPhone" name="phone" type="tel" placeholder="10-digit mobile" required>
+                <label for="hTrip">Trip Type</label>
+                <select id="hTrip" name="tripType">
+                  <option value="Round Trip">Round Trip</option>
+                  <option value="One-Way Taxi">One-Way Taxi</option>
+                  <option value="Sightseeing Tour">Sightseeing Tour</option>
+                  <option value="Airport Taxi">Airport Taxi</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="field">
+                <label for="hPreset">Distance Preset</label>
+                <select id="hPreset" name="preset">
+                  <option value="custom">Custom Distance</option>
+                  <option value="50">50 KM</option>
+                  <option value="100">100 KM</option>
+                  <option value="150">150 KM</option>
+                  <option value="200">200 KM</option>
+                  <option value="300">300 KM</option>
+                  <option value="500">500 KM</option>
+                  <option value="750">750 KM</option>
+                  <option value="1000">1000 KM</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="hDays">Number of Days</label>
+                <input id="hDays" name="days" type="number" min="1" max="30" value="1" required>
+              </div>
+            </div>
+            <div class="calc-slider-group">
+              <div class="calc-slider-head">
+                <label for="hKmRange" data-km-label>Estimated Distance: <span data-km-display>50</span> KM</label>
+                <div class="calc-km-inline">
+                  <input id="hKm" name="estKm" type="number" min="10" max="5000" value="50" aria-label="Enter distance in KM">
+                  <span>KM</span>
+                </div>
+              </div>
+              <div class="calc-range-track">
+                <input id="hKmRange" class="calc-range" type="range" min="10" max="2000" step="5" value="50" data-km-range aria-label="Distance slider in KM">
+              </div>
+              <div class="calc-scale-marks">
+                <span>10 km</span>
+                <span>500 km</span>
+                <span>1000 km</span>
+                <span>2000 km</span>
               </div>
             </div>
             <div class="fare-estimate-box" data-fare-box>
@@ -261,15 +272,15 @@
                 <span class="fare-est-label">Estimated Final Amount</span>
                 <span class="fare-est-pill" data-fare-pill>All Included</span>
               </div>
-              <div class="fare-est-amount" data-fare-amount>₹20 / km</div>
-              <div class="fare-est-break" data-fare-break>Type drop city or KM above to see instant final amount.</div>
+              <div class="fare-est-amount" data-fare-amount>₹1,200</div>
+              <div class="fare-est-break" data-fare-break>50 km × 2 = 100 km × ₹12/km (Swift / Sedan) — All Included</div>
             </div>
             <button type="submit" class="btn btn-gold btn-lg" style="width:100%;">
-              Book & Send Fare on WhatsApp
+              Book This Fare on WhatsApp
               <svg class="arrow-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
             </button>
           </form>
-          <p class="book-note">Pickup: Upleta, Rajkot, Morbi & Ahmedabad • All India Service • <strong>085308 51640</strong></p>
+          <p class="book-note">Simple KM-based counting • Pickup: Upleta, Rajkot, Morbi & Ahmedabad • <strong>085308 51640</strong></p>
         </div>
       </div>
     </section>

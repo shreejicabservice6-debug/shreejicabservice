@@ -165,7 +165,76 @@
           <h3 style="font-size:1.45rem;margin-bottom:0.35rem;">Request a Quick Fare Quote</h3>
           <p style="margin:0 0 1.25rem;color:var(--muted);font-size:0.92rem;">Submit this form to send your trip details straight to our WhatsApp.</p>
 
-          <form id="contactForm" class="form-grid">
+          <form id="contactForm" class="form-grid" data-fare-form>
+            <div class="form-row-2">
+              <div class="field">
+                <label for="cCar">Select Vehicle</label>
+                <select id="cCar" name="car">
+                  <option value="Swift / Sedan">Swift / Sedan</option>
+                  <option value="Aura">Aura</option>
+                  <option value="Ertiga">Ertiga</option>
+                  <option value="Innova Crysta">Innova Crysta</option>
+                  <option value="Fortuner">Fortuner</option>
+                  <option value="Tempo Traveller">Tempo Traveller</option>
+                  <option value="Force Urbania">Force Urbania</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cTrip">Trip Type</label>
+                <select id="cTrip" name="tripType">
+                  <option value="Round Trip">Round Trip</option>
+                  <option value="One-Way Taxi">One-Way Taxi</option>
+                  <option value="Sightseeing Tour">Sightseeing Tour</option>
+                  <option value="Airport Taxi">Airport Taxi</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="field">
+                <label for="cPreset">Distance Preset</label>
+                <select id="cPreset" name="preset">
+                  <option value="custom">Custom Distance</option>
+                  <option value="50">50 KM</option>
+                  <option value="100">100 KM</option>
+                  <option value="150">150 KM</option>
+                  <option value="200">200 KM</option>
+                  <option value="300">300 KM</option>
+                  <option value="500">500 KM</option>
+                  <option value="750">750 KM</option>
+                  <option value="1000">1000 KM</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cDays">Number of Days</label>
+                <input id="cDays" name="days" type="number" min="1" max="30" value="1" required>
+              </div>
+            </div>
+            <div class="calc-slider-group">
+              <div class="calc-slider-head">
+                <label for="cKmRange" data-km-label>Estimated Distance: <span data-km-display>50</span> KM</label>
+                <div class="calc-km-inline">
+                  <input id="cKm" name="estKm" type="number" min="10" max="5000" value="50" aria-label="Enter distance in KM">
+                  <span>KM</span>
+                </div>
+              </div>
+              <div class="calc-range-track">
+                <input id="cKmRange" class="calc-range" type="range" min="10" max="2000" step="5" value="50" data-km-range aria-label="Distance slider in KM">
+              </div>
+              <div class="calc-scale-marks">
+                <span>10 km</span>
+                <span>500 km</span>
+                <span>1000 km</span>
+                <span>2000 km</span>
+              </div>
+            </div>
+            <div class="fare-estimate-box" data-fare-box>
+              <div class="fare-est-top">
+                <span class="fare-est-label">Estimated Final Amount</span>
+                <span class="fare-est-pill" data-fare-pill>All Included</span>
+              </div>
+              <div class="fare-est-amount" data-fare-amount>₹1,200</div>
+              <div class="fare-est-break" data-fare-break>50 km × 2 = 100 km × ₹12/km (Swift / Sedan) — All Included</div>
+            </div>
             <div class="form-row-2">
               <div class="field">
                 <label for="cName">Your Name</label>
@@ -176,65 +245,13 @@
                 <input id="cPhone" name="phone" type="tel" placeholder="10-digit mobile number" required>
               </div>
             </div>
-            <div class="form-row-2">
-              <div class="field">
-                <label for="cPickup">Pickup Station (4 Hubs)</label>
-                <select id="cPickup" name="pickup" required>
-                  <option value="Upleta">Upleta</option>
-                  <option value="Rajkot">Rajkot</option>
-                  <option value="Morbi">Morbi</option>
-                  <option value="Ahmedabad">Ahmedabad</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="cDrop">Drop Location (All India)</label>
-                <input id="cDrop" name="drop" type="text" list="indiaCitiesList" placeholder="Any city in India (e.g. Mumbai, Udaipur)" required>
-              </div>
-            </div>
-            <div class="form-row-2">
-              <div class="field">
-                <label for="cKm">One-Way Distance (KM)</label>
-                <input id="cKm" name="estKm" type="number" min="1" placeholder="Auto-filled or enter KM">
-              </div>
-              <div class="field">
-                <label for="cDate">Travel Date</label>
-                <input id="cDate" name="date" type="date">
-              </div>
-            </div>
-            <div class="form-row-2">
-              <div class="field">
-                <label for="cTrip">Service Type</label>
-                <select id="cTrip" name="tripType">
-                  <option value="One-Way Taxi">One-Way Taxi</option>
-                  <option value="Round Trip">Round Trip</option>
-                  <option value="Sightseeing Tour">Sightseeing Tour</option>
-                  <option value="Airport Taxi">Airport Taxi</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="cCar">Preferred Vehicle</label>
-                <select id="cCar" name="car">
-                  <option value="Swift / Sedan (One-Way ₹20/km | Round ₹12/km)">Swift / Sedan (OW ₹20/km | RT ₹12/km)</option>
-                  <option value="Aura (One-Way ₹21/km | Round ₹13/km)">Aura (OW ₹21/km | RT ₹13/km)</option>
-                  <option value="Ertiga (One-Way ₹25/km | Round ₹15/km)">Ertiga (OW ₹25/km | RT ₹15/km)</option>
-                  <option value="Innova Crysta (Round Trip Only ₹22/km)">Innova Crysta (RT Only ₹22/km)</option>
-                  <option value="Fortuner (Round Trip ₹35/km)">Fortuner (RT ₹35/km)</option>
-                  <option value="Tempo Traveller (Round Trip ₹35/km)">Tempo Traveller (RT ₹35/km)</option>
-                  <option value="Urbania (₹40–₹50/km Festival Rate)">Urbania (₹40–₹50/km Festival Rate)</option>
-                </select>
-              </div>
-            </div>
-            <div class="fare-estimate-box" data-fare-box>
-              <div class="fare-est-top">
-                <span class="fare-est-label">Estimated Final Amount</span>
-                <span class="fare-est-pill" data-fare-pill>All Included</span>
-              </div>
-              <div class="fare-est-amount" data-fare-amount>₹20 / km</div>
-              <div class="fare-est-break" data-fare-break>Type drop city or KM above to see instant final amount.</div>
+            <div class="field">
+              <label for="cDate">Travel Date</label>
+              <input id="cDate" name="date" type="date">
             </div>
             <div class="field">
               <label for="cMsg">Additional Notes (Optional)</label>
-              <textarea id="cMsg" name="message" placeholder="Flight time, number of passengers, return date, etc."></textarea>
+              <textarea id="cMsg" name="message" placeholder="Flight time, passengers, pickup details, etc."></textarea>
             </div>
             <button type="submit" class="btn btn-gold btn-lg" style="width:100%;">
               Send Inquiry on WhatsApp

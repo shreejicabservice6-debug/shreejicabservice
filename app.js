@@ -275,7 +275,8 @@
   };
 
   /* ----------------------------------------------------------------------
-     8.5 Live Automatic Fare Calculator (Exact All-Inclusive Per-KM Rates)
+     8.5 Live Slider-Based Fare Calculator (Exact All-Inclusive Per-KM Rates)
+     No pickup/drop city matching — pure Vehicle + Trip Type + Days + KM counting
      ---------------------------------------------------------------------- */
   const CAB_RATES = {
     'swift':           { name: 'Swift / Sedan',   ow: 20,   rt: 12, rtMax: null },
@@ -288,44 +289,6 @@
     'urbania':         { name: 'Force Urbania',   ow: null, rt: 40, rtMax: 50 }
   };
 
-  // Highway one-way distance lookup (km) from the 4 pickup hubs
-  const ROUTE_KM = {
-    upleta: {
-      rajkot: 105, hirasar: 135, 'hirasar airport': 135, 'rajkot airport': 135,
-      ahmedabad: 320, 'ahmedabad airport': 330, amd: 330,
-      morbi: 170, somnath: 125, dwarka: 165, 'bet dwarka': 195,
-      junagadh: 60, porbandar: 70, jamnagar: 95, 'sasan gir': 110, gir: 110, diu: 175,
-      gondal: 65, jetpur: 35, dhoraji: 20, vadodara: 410, surat: 520,
-      'statue of unity': 470, 'rann utsav': 365, kutch: 330, bhuj: 300,
-      jaisalmer: 740, udaipur: 560, 'mount abu': 515, mumbai: 760, pune: 910, jaipur: 950, delhi: 1220
-    },
-    rajkot: {
-      upleta: 105, hirasar: 32, 'hirasar airport': 32, 'rajkot airport': 32,
-      ahmedabad: 220, 'ahmedabad airport': 230, amd: 230,
-      morbi: 65, somnath: 200, dwarka: 230, 'bet dwarka': 260,
-      junagadh: 105, porbandar: 185, jamnagar: 90, 'sasan gir': 160, gir: 160, diu: 240,
-      gondal: 40, vadodara: 310, surat: 420,
-      'statue of unity': 370, 'rann utsav': 315, kutch: 270, bhuj: 240,
-      jaisalmer: 640, udaipur: 470, 'mount abu': 415, mumbai: 660, pune: 810, jaipur: 860, delhi: 1130
-    },
-    morbi: {
-      upleta: 170, rajkot: 65, hirasar: 65, 'hirasar airport': 65, 'rajkot airport': 65,
-      ahmedabad: 240, 'ahmedabad airport': 250, amd: 250,
-      somnath: 265, dwarka: 275, junagadh: 170, porbandar: 235, jamnagar: 120,
-      'sasan gir': 225, diu: 300, vadodara: 335, surat: 450,
-      'statue of unity': 395, 'rann utsav': 250, kutch: 215, bhuj: 190,
-      jaisalmer: 575, udaipur: 430, 'mount abu': 365, mumbai: 690, pune: 840, jaipur: 820, delhi: 1090
-    },
-    ahmedabad: {
-      upleta: 320, rajkot: 220, morbi: 240, hirasar: 195, 'hirasar airport': 195,
-      'ahmedabad airport': 15, amd: 15, somnath: 410, dwarka: 440,
-      junagadh: 320, porbandar: 395, jamnagar: 305, 'sasan gir': 365, diu: 375,
-      vadodara: 115, surat: 265, 'statue of unity': 200,
-      'rann utsav': 405, kutch: 370, bhuj: 335,
-      jaisalmer: 540, udaipur: 260, 'mount abu': 225, mumbai: 525, pune: 660, jaipur: 660, delhi: 930
-    }
-  };
-
   const getCabRateObj = (carText) => {
     const key = (carText || '').toLowerCase();
     for (const k of Object.keys(CAB_RATES)) {
@@ -334,48 +297,69 @@
     return CAB_RATES.swift;
   };
 
-  const lookupKm = (pickup, drop) => {
-    const p = (pickup || '').trim().toLowerCase();
-    const d = (drop || '').trim().toLowerCase();
-    if (!p || !d) return null;
-    const map = ROUTE_KM[p];
-    if (!map) return null;
-    if (map[d]) return map[d];
-    for (const dest of Object.keys(map)) {
-      if (d.includes(dest) || dest.includes(d)) return map[dest];
-    }
-    return null;
-  };
-
   const formatINR = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+
+  const updateRangeTrack = (rangeEl) => {
+    if (!rangeEl) return;
+    const min = Number(rangeEl.min || 0);
+    const max = Number(rangeEl.max || 100);
+    const val = Math.min(max, Math.max(min, Number(rangeEl.value || min)));
+    const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+    rangeEl.style.setProperty('--range-pct', `${pct}%`);
+  };
 
   const wireFareCalculator = (formEl) => {
     if (!formEl) return null;
     const box = formEl.querySelector('[data-fare-box]');
     if (!box) return null;
-    const pickupEl = formEl.querySelector('[name="pickup"]');
-    const dropEl = formEl.querySelector('[name="drop"]');
     const carEl = formEl.querySelector('[name="car"]');
     const tripEl = formEl.querySelector('[name="tripType"]');
+    const presetEl = formEl.querySelector('[name="preset"]');
+    const daysEl = formEl.querySelector('[name="days"]');
     const kmEl = formEl.querySelector('[name="estKm"]');
+    const rangeEl = formEl.querySelector('[data-km-range]');
+    const kmLabelEl = formEl.querySelector('[data-km-label]');
 
     const amtEl = box.querySelector('[data-fare-amount]');
     const breakEl = box.querySelector('[data-fare-break]');
     const pillEl = box.querySelector('[data-fare-pill]');
 
-    let manualKm = false;
     let lastSummary = '';
 
-    const update = (autoLookup = false) => {
-      if (autoLookup && kmEl && !manualKm) {
-        const found = lookupKm(pickupEl?.value, dropEl?.value);
-        if (found) kmEl.value = found;
+    const setKm = (rawVal, syncPreset = false) => {
+      const n = Math.max(10, Math.min(5000, Math.round(Number(rawVal) || 50)));
+      if (kmEl) kmEl.value = n;
+      if (rangeEl) {
+        rangeEl.value = Math.min(Number(rangeEl.max || 2000), Math.max(Number(rangeEl.min || 10), n));
+        updateRangeTrack(rangeEl);
+      }
+      if (syncPreset && presetEl) {
+        const match = Array.from(presetEl.options).find((o) => o.value === String(n));
+        presetEl.value = match ? match.value : 'custom';
+      }
+      return n;
+    };
+
+    const update = () => {
+      const car = getCabRateObj(carEl?.value);
+      const tripRaw = (tripEl?.value || 'Round Trip').toLowerCase();
+      const isOneWay = tripRaw.includes('one-way') || tripRaw.includes('one way');
+      const days = Math.max(1, Math.min(30, Math.round(Number(daysEl?.value || 1))));
+      if (daysEl && Number(daysEl.value) !== days && document.activeElement !== daysEl) {
+        daysEl.value = days;
       }
 
-      const car = getCabRateObj(carEl?.value);
-      const tripRaw = (tripEl?.value || 'One-Way').toLowerCase();
-      const isOneWay = tripRaw.includes('one-way') || tripRaw.includes('one way');
-      const oneWayKm = Math.max(0, Number(kmEl?.value || 0));
+      const km = Math.max(1, Math.round(Number(kmEl?.value || 50)));
+      if (rangeEl) {
+        rangeEl.value = Math.min(Number(rangeEl.max || 2000), Math.max(Number(rangeEl.min || 10), km));
+        updateRangeTrack(rangeEl);
+      }
+
+      if (kmLabelEl) {
+        kmLabelEl.innerHTML = isOneWay
+          ? `One-Way Distance: <span data-km-display>${km}</span> KM`
+          : `1-Side Distance: <span data-km-display>${km}</span> KM`;
+      }
 
       box.classList.remove('warn');
 
@@ -386,97 +370,91 @@
         breakEl.textContent = car.rtMax
           ? `Round Trip rate: ₹${car.rt}–₹${car.rtMax}/km (All Included, Festival Dependent)`
           : `Available for Round Trip at ₹${car.rt}/km (All Included)`;
-        lastSummary = 'One-Way Not Available (Please confirm Round Trip quote)';
-        return;
-      }
-
-      if (!oneWayKm) {
-        pillEl.textContent = 'All Included';
-        if (isOneWay) {
-          amtEl.textContent = `₹${car.ow} / km`;
-          breakEl.textContent = `Enter drop city or KM above for instant final amount (${car.name} One-Way).`;
-          lastSummary = `₹${car.ow}/km (All Included)`;
-        } else if (car.rtMax) {
-          amtEl.textContent = `₹${car.rt} – ₹${car.rtMax} / km`;
-          breakEl.textContent = `Enter drop city or KM above for instant estimate (depends on festival/season).`;
-          lastSummary = `₹${car.rt}–₹${car.rtMax}/km (All Included, Festival Dependent)`;
-        } else {
-          amtEl.textContent = `₹${car.rt} / km`;
-          breakEl.textContent = `Enter drop city or KM above for instant final amount (${car.name} Round Trip).`;
-          lastSummary = `₹${car.rt}/km (All Included)`;
-        }
+        lastSummary = 'One-Way Not Available (Please select Round Trip)';
         return;
       }
 
       if (isOneWay) {
-        const total = oneWayKm * car.ow;
+        const total = km * car.ow;
         pillEl.textContent = 'One-Way • All Incl.';
         amtEl.textContent = formatINR(total);
-        breakEl.textContent = `${oneWayKm} km × ₹${car.ow}/km (${car.name}) — All Included`;
-        lastSummary = `${formatINR(total)} (${oneWayKm} km × ₹${car.ow}/km All Included)`;
+        breakEl.textContent = `${km} km × ₹${car.ow}/km (${car.name}) — All Included`;
+        lastSummary = `${formatINR(total)} (${km} km × ₹${car.ow}/km All Included)`;
       } else {
-        const totalKm = oneWayKm * 2;
+        const totalKm = km * 2;
+        const dayText = days > 1 ? ` • ${days} Days` : '';
         if (car.rtMax) {
           const minT = totalKm * car.rt;
           const maxT = totalKm * car.rtMax;
           pillEl.textContent = 'Festival Rate • All Incl.';
           amtEl.textContent = `${formatINR(minT)} – ${formatINR(maxT)}`;
-          breakEl.textContent = `${totalKm} km total (${oneWayKm}×2) × ₹${car.rt}–₹${car.rtMax}/km — All Included`;
-          lastSummary = `${formatINR(minT)}–${formatINR(maxT)} (${totalKm} km total, ₹${car.rt}–₹${car.rtMax}/km All Included)`;
+          breakEl.textContent = `${km} km × 2 = ${totalKm} km × ₹${car.rt}–₹${car.rtMax}/km${dayText} — All Included`;
+          lastSummary = `${formatINR(minT)}–${formatINR(maxT)} (${totalKm} km total, ₹${car.rt}–₹${car.rtMax}/km${dayText}, All Included)`;
         } else {
           const total = totalKm * car.rt;
-          pillEl.textContent = 'Round Trip • All Incl.';
+          pillEl.textContent = days > 1 ? `Round Trip • ${days} Days` : 'Round Trip • All Incl.';
           amtEl.textContent = formatINR(total);
-          breakEl.textContent = `${totalKm} km total (${oneWayKm}×2) × ₹${car.rt}/km (${car.name}) — All Included`;
-          lastSummary = `${formatINR(total)} (${totalKm} km total × ₹${car.rt}/km All Included)`;
+          breakEl.textContent = `${km} km × 2 = ${totalKm} km × ₹${car.rt}/km (${car.name})${dayText} — All Included`;
+          lastSummary = `${formatINR(total)} (${totalKm} km total × ₹${car.rt}/km${dayText}, All Included)`;
         }
       }
     };
 
-    if (dropEl) dropEl.addEventListener('input', () => { manualKm = false; update(true); });
-    if (pickupEl) pickupEl.addEventListener('change', () => { manualKm = false; update(true); });
-    if (carEl) carEl.addEventListener('change', () => update(false));
-    if (tripEl) tripEl.addEventListener('change', () => update(false));
-    if (kmEl) kmEl.addEventListener('input', () => { manualKm = true; update(false); });
+    if (carEl) carEl.addEventListener('change', update);
+    if (tripEl) tripEl.addEventListener('change', update);
+    if (daysEl) daysEl.addEventListener('input', update);
+    if (presetEl) {
+      presetEl.addEventListener('change', () => {
+        if (presetEl.value !== 'custom') {
+          setKm(presetEl.value, false);
+        }
+        update();
+      });
+    }
+    if (rangeEl) {
+      rangeEl.addEventListener('input', () => {
+        if (kmEl) kmEl.value = rangeEl.value;
+        if (presetEl) {
+          const match = Array.from(presetEl.options).find((o) => o.value === String(rangeEl.value));
+          presetEl.value = match ? match.value : 'custom';
+        }
+        update();
+      });
+    }
+    if (kmEl) {
+      kmEl.addEventListener('input', () => {
+        if (presetEl) {
+          const match = Array.from(presetEl.options).find((o) => o.value === String(kmEl.value));
+          presetEl.value = match ? match.value : 'custom';
+        }
+        update();
+      });
+    }
 
-    update(true);
+    update();
     return {
       update,
-      setManualReset: () => { manualKm = false; },
+      setKm,
       getSummary: () => lastSummary
     };
   };
 
-  /* Add global datalist of popular destinations for autocomplete */
-  if (!document.getElementById('indiaCitiesList')) {
-    const dl = document.createElement('datalist');
-    dl.id = 'indiaCitiesList';
-    const cities = [
-      'Rajkot', 'Hirasar Airport', 'Ahmedabad', 'Ahmedabad Airport', 'Morbi', 'Upleta',
-      'Somnath', 'Dwarka', 'Bet Dwarka', 'Junagadh', 'Porbandar', 'Jamnagar',
-      'Sasan Gir', 'Diu', 'Gondal', 'Vadodara', 'Surat', 'Statue of Unity',
-      'Rann Utsav', 'Bhuj', 'Jaisalmer', 'Udaipur', 'Mount Abu', 'Jaipur',
-      'Mumbai', 'Pune', 'Delhi'
-    ];
-    dl.innerHTML = cities.map((c) => `<option value="${c}">`).join('');
-    document.body.appendChild(dl);
-  }
-
   /* ----------------------------------------------------------------------
      9. Booking Modal & WhatsApp Message Generator
      ---------------------------------------------------------------------- */
-  const openWhatsAppBooking = ({ tripType, pickup, drop, date, car, estKm, estFare, name, phone, notes }) => {
+  const openWhatsAppBooking = ({ tripType, days, date, car, estKm, estFare, name, phone, routeNote, notes }) => {
+    const isOneWay = (tripType || '').toLowerCase().includes('one-way') || (tripType || '').toLowerCase().includes('one way');
     const lines = [
       'Namaste *Shreeji Cab Service*,',
-      'Mujhe taxi booking karni hai:',
+      'Mujhe taxi booking / fare confirmation chahiye:',
       '',
-      `• *Service:* ${tripType || 'One-Way Taxi'}`,
-      `• *Pickup Hub:* ${pickup || 'Upleta'}`,
-      `• *Drop City:* ${drop || 'Please confirm'}`,
-      estKm ? `• *Distance (One-Way):* ${estKm} km` : null,
-      date ? `• *Date:* ${date}` : null,
       car ? `• *Vehicle:* ${car}` : null,
+      `• *Trip Type:* ${tripType || 'Round Trip'}`,
+      !isOneWay && days ? `• *Days:* ${days}` : null,
+      estKm ? `• *Distance (${isOneWay ? 'One-Way' : '1-Side'}):* ${estKm} km` : null,
       estFare ? `• *Est. Final Amount:* ${estFare}` : null,
+      routeNote ? `• *Route Ref:* ${routeNote}` : null,
+      date ? `• *Date:* ${date}` : null,
       name ? `• *Name:* ${name}` : null,
       phone ? `• *Mobile:* ${phone}` : null,
       notes ? `• *Note:* ${notes}` : null,
@@ -488,35 +466,26 @@
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
-  // Hero quick form + live calculator
+  // Hero quick calculator + WhatsApp button
   const heroForm = document.getElementById('heroBookingForm');
   let heroCalc = null;
   if (heroForm) {
     heroCalc = wireFareCalculator(heroForm);
-    // Re-trigger calculator when Hero service tabs are clicked
-    document.querySelectorAll('.trip-tab').forEach((tab) => {
-      tab.addEventListener('click', () => {
-        if (heroCalc) heroCalc.update(false);
-      });
-    });
     heroForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const fd = new FormData(heroForm);
       openWhatsAppBooking({
-        tripType: fd.get('tripType') || 'One-Way Taxi',
-        pickup: fd.get('pickup'),
-        drop: fd.get('drop'),
-        estKm: fd.get('estKm'),
+        tripType: fd.get('tripType') || 'Round Trip',
+        days: fd.get('days') || '1',
+        estKm: fd.get('estKm') || '50',
         estFare: heroCalc ? heroCalc.getSummary() : '',
-        date: fd.get('date'),
-        car: fd.get('car'),
-        phone: fd.get('phone')
+        car: fd.get('car')
       });
-      showToast('Opening WhatsApp with your final fare estimate!');
+      showToast('Opening WhatsApp with your fare calculation!');
     });
   }
 
-  // Contact page form + live calculator
+  // Contact page form + live slider calculator
   const contactForm = document.getElementById('contactForm');
   let contactCalc = null;
   if (contactForm) {
@@ -525,10 +494,9 @@
       e.preventDefault();
       const fd = new FormData(contactForm);
       openWhatsAppBooking({
-        tripType: fd.get('tripType') || 'One-Way Taxi',
-        pickup: fd.get('pickup') || 'Upleta',
-        drop: fd.get('drop') || 'India',
-        estKm: fd.get('estKm'),
+        tripType: fd.get('tripType') || 'Round Trip',
+        days: fd.get('days') || '1',
+        estKm: fd.get('estKm') || '50',
         estFare: contactCalc ? contactCalc.getSummary() : '',
         date: fd.get('date'),
         car: fd.get('car'),
@@ -557,56 +525,70 @@
         <button class="modal-close" type="button" aria-label="Close booking modal" data-close-modal>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
-        <span class="eyebrow">24×7 Instant Booking</span>
-        <h2 id="bmTitle" style="font-size:1.55rem;margin-bottom:0.35rem;">Book Shreeji Cab Service</h2>
-        <p style="margin:0 0 1.2rem;color:var(--muted);font-size:0.92rem;">Send your trip details directly on WhatsApp or call <strong>${PHONE_DISPLAY}</strong>.</p>
-        <form id="modalBookingForm" class="form-grid">
+        <span class="eyebrow">Instant Fare & Booking</span>
+        <h2 id="bmTitle" style="font-size:1.55rem;margin-bottom:0.35rem;">Shreeji Cab Fare Calculator</h2>
+        <p style="margin:0 0 1.2rem;color:var(--muted);font-size:0.92rem;">Simple KM-based counting — send directly on WhatsApp or call <strong>${PHONE_DISPLAY}</strong>.</p>
+        <form id="modalBookingForm" class="form-grid" data-fare-form>
+          <input type="hidden" id="mbRouteNote" name="routeNote" value="">
           <div class="form-row-2">
             <div class="field">
-              <label for="mbPickup">Pickup City (4 Hubs)</label>
-              <select id="mbPickup" name="pickup" required>
-                <option value="Upleta">Upleta</option>
-                <option value="Rajkot">Rajkot</option>
-                <option value="Morbi">Morbi</option>
-                <option value="Ahmedabad">Ahmedabad</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="mbDrop">Drop Location (All India)</label>
-              <input id="mbDrop" name="drop" type="text" list="indiaCitiesList" placeholder="Any city in India (e.g. Mumbai, Somnath)" required>
-            </div>
-          </div>
-          <div class="form-row-2">
-            <div class="field">
-              <label for="mbKm">One-Way Distance (KM)</label>
-              <input id="mbKm" name="estKm" type="number" min="1" placeholder="Auto-filled or enter KM">
-            </div>
-            <div class="field">
-              <label for="mbDate">Travel Date</label>
-              <input id="mbDate" name="date" type="date">
-            </div>
-          </div>
-          <div class="form-row-2">
-            <div class="field">
-              <label for="mbCar">Preferred Cab</label>
+              <label for="mbCar">Select Vehicle</label>
               <select id="mbCar" name="car">
-                <option value="Swift / Sedan (One-Way ₹20/km | Round ₹12/km)">Swift / Sedan (OW ₹20/km | RT ₹12/km)</option>
-                <option value="Aura (One-Way ₹21/km | Round ₹13/km)">Aura (OW ₹21/km | RT ₹13/km)</option>
-                <option value="Ertiga (One-Way ₹25/km | Round ₹15/km)">Ertiga (OW ₹25/km | RT ₹15/km)</option>
-                <option value="Innova Crysta (Round Trip Only ₹22/km)">Innova Crysta (RT Only ₹22/km)</option>
-                <option value="Fortuner (Round Trip ₹35/km)">Fortuner (RT ₹35/km)</option>
-                <option value="Tempo Traveller (Round Trip ₹35/km)">Tempo Traveller (RT ₹35/km)</option>
-                <option value="Urbania (₹40–₹50/km Festival Rate)">Urbania (₹40–₹50/km Festival Rate)</option>
+                <option value="Swift / Sedan">Swift / Sedan</option>
+                <option value="Aura">Aura</option>
+                <option value="Ertiga">Ertiga</option>
+                <option value="Innova Crysta">Innova Crysta</option>
+                <option value="Fortuner">Fortuner</option>
+                <option value="Tempo Traveller">Tempo Traveller</option>
+                <option value="Force Urbania">Force Urbania</option>
               </select>
             </div>
             <div class="field">
-              <label for="mbTrip">Service Type</label>
+              <label for="mbTrip">Trip Type</label>
               <select id="mbTrip" name="tripType">
-                <option value="One-Way Taxi">One-Way Taxi</option>
                 <option value="Round Trip">Round Trip</option>
+                <option value="One-Way Taxi">One-Way Taxi</option>
                 <option value="Sightseeing Tour">Sightseeing Tour</option>
                 <option value="Airport Taxi">Airport Taxi</option>
               </select>
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="field">
+              <label for="mbPreset">Distance Preset</label>
+              <select id="mbPreset" name="preset">
+                <option value="custom">Custom Distance</option>
+                <option value="50">50 KM</option>
+                <option value="100">100 KM</option>
+                <option value="150">150 KM</option>
+                <option value="200">200 KM</option>
+                <option value="300">300 KM</option>
+                <option value="500">500 KM</option>
+                <option value="750">750 KM</option>
+                <option value="1000">1000 KM</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="mbDays">Number of Days</label>
+              <input id="mbDays" name="days" type="number" min="1" max="30" value="1" required>
+            </div>
+          </div>
+          <div class="calc-slider-group">
+            <div class="calc-slider-head">
+              <label for="mbKmRange" data-km-label>Estimated Distance: <span data-km-display>50</span> KM</label>
+              <div class="calc-km-inline">
+                <input id="mbKm" name="estKm" type="number" min="10" max="5000" value="50" aria-label="Enter distance in KM">
+                <span>KM</span>
+              </div>
+            </div>
+            <div class="calc-range-track">
+              <input id="mbKmRange" class="calc-range" type="range" min="10" max="2000" step="5" value="50" data-km-range aria-label="Distance slider in KM">
+            </div>
+            <div class="calc-scale-marks">
+              <span>10 km</span>
+              <span>500 km</span>
+              <span>1000 km</span>
+              <span>2000 km</span>
             </div>
           </div>
           <div class="fare-estimate-box" data-fare-box>
@@ -614,8 +596,8 @@
               <span class="fare-est-label">Estimated Final Amount</span>
               <span class="fare-est-pill" data-fare-pill>All Included</span>
             </div>
-            <div class="fare-est-amount" data-fare-amount>₹20 / km</div>
-            <div class="fare-est-break" data-fare-break>Select drop city or enter KM to calculate final amount instantly.</div>
+            <div class="fare-est-amount" data-fare-amount>₹1,200</div>
+            <div class="fare-est-break" data-fare-break>50 km × 2 = 100 km × ₹12/km (Swift / Sedan) — All Included</div>
           </div>
           <div class="form-row-2">
             <div class="field">
@@ -626,6 +608,10 @@
               <label for="mbPhone">Mobile Number</label>
               <input id="mbPhone" name="phone" type="tel" placeholder="10-digit mobile" required>
             </div>
+          </div>
+          <div class="field">
+            <label for="mbDate">Travel Date</label>
+            <input id="mbDate" name="date" type="date">
           </div>
           <button type="submit" class="btn btn-gold btn-lg" style="width:100%;margin-top:0.35rem;">
             Send Booking on WhatsApp
@@ -653,10 +639,10 @@
       const fd = new FormData(form);
       openWhatsAppBooking({
         tripType: fd.get('tripType'),
-        pickup: fd.get('pickup'),
-        drop: fd.get('drop'),
+        days: fd.get('days'),
         estKm: fd.get('estKm'),
         estFare: modalCalc ? modalCalc.getSummary() : '',
+        routeNote: fd.get('routeNote'),
         date: fd.get('date'),
         car: fd.get('car'),
         name: fd.get('name'),
@@ -682,15 +668,15 @@
     if (!trigger) return;
     e.preventDefault();
     const modal = ensureBookingModal();
-    const pickup = trigger.dataset.pickup || 'Upleta';
+    const pickup = trigger.dataset.pickup || '';
     const drop = trigger.dataset.drop || '';
     const car = trigger.dataset.car || '';
     const trip = trigger.dataset.trip || '';
 
-    const pickupSel = modal.querySelector('#mbPickup');
-    const pickupOpt = Array.from(pickupSel.options).find((o) => o.value.toLowerCase() === pickup.toLowerCase());
-    if (pickupOpt) pickupSel.value = pickupOpt.value;
-    modal.querySelector('#mbDrop').value = drop;
+    const routeNoteEl = modal.querySelector('#mbRouteNote');
+    if (routeNoteEl) {
+      routeNoteEl.value = (pickup && drop) ? `${pickup} → ${drop}` : (drop || pickup || '');
+    }
     if (car) {
       const sel = modal.querySelector('#mbCar');
       const opt = Array.from(sel.options).find((o) => o.value.toLowerCase().includes(car.toLowerCase()));
@@ -706,8 +692,7 @@
       dateEl.value = new Date().toISOString().split('T')[0];
     }
     if (modal._calc) {
-      modal._calc.setManualReset();
-      modal._calc.update(true);
+      modal._calc.update();
     }
 
     modal.classList.add('open');
